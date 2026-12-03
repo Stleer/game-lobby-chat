@@ -1,0 +1,12 @@
+{
+  "name": "aether-lobby-chat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sistema de sala de espera de jogo com chat em tempo real usando Firebase Realtime Database.",
+  "scripts": {
+    "build": "node scripts/build-env.mjs",
+    "dev": "npx --yes serve .",
+    "preview": "node scripts/build-env.mjs && npx --yes serve dist"
+  }
+}

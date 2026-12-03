@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "rooms": {
+      ".read": true,
+      "$roomId": {
+        ".read": true,
+        ".write": true,
+        "meta": {
+          ".validate": "newData.hasChildren(['id', 'name', 'mode', 'maxPlayers', 'hostId', 'status'])"
+        },
+        "players": {
+          "$playerId": {
+            ".validate": "!newData.exists() || newData.hasChildren(['id', 'name', 'role'])"
+          }
+        },
+        "messages": {
+          ".indexOn": ["createdAt"],
+          "$messageId": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['type', 'text']) && newData.child('text').isString() && newData.child('text').val().length <= 450)"
+          }
+        }
+      }
+    }
+  }
+}

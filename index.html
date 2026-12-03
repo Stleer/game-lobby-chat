@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER LOBBY — Sala de Espera &amp; Chat em Tempo Real</title>
+  <meta name="description" content="Sistema de sala de espera multiplayer e chat em tempo real com Firebase Realtime Database." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--cyan" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--emerald" aria-hidden="true"></div>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ================= ENTRY / LOBBY BROWSER VIEW ================= -->
+  <main id="entry-view" class="entry-view">
+    <header class="entry-header">
+      <div class="brand">
+        <div class="brand__emblem" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M16 2L28 9V23L16 30L4 23V9L16 2Z" stroke="currentColor" stroke-width="2" />
+            <path d="M16 8L22.5 11.75V19.25L16 23L9.5 19.25V11.75L16 8Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="16" cy="15.5" r="2.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand__eyebrow">SISTEMA DE MATCHMAKING</span>
+          <h1 class="brand__title">AETHER LOBBY</h1>
+        </div>
+      </div>
+
+      <button id="btn-open-config-entry" class="conn-pill" type="button" title="Configurar Firebase Realtime Database">
+        <span class="conn-pill__dot"></span>
+        <span class="conn-pill__label">Verificando...</span>
+        <span class="conn-pill__gear" aria-hidden="true">⚙</span>
+      </button>
+    </header>
+
+    <section class="entry-grid">
+      <!-- Left: Player Profile + Create/Join -->
+      <div class="panel panel--hero">
+        <div class="panel__header">
+          <span class="panel__tag">PERFIL DO JOGADOR</span>
+          <h2>Entre na Arena</h2>
+          <p class="panel__subtitle">Escolha seu codinome, classe e conecte-se a uma sala de espera em tempo real.</p>
+        </div>
+
+        <form id="entry-form" class="entry-form" novalidate>
+          <div class="form-row">
+            <label for="player-name" class="form-label">Codinome / Nickname</label>
+            <input
+              id="player-name"
+              type="text"
+              class="input"
+              placeholder="Ex: ViperBR, Luna_FPS"
+              maxlength="20"
+              required
+              autocomplete="nickname"
+            />
+          </div>
+
+          <div class="form-row">
+            <span class="form-label">Emblema</span>
+            <div id="avatar-picker" class="avatar-picker" role="radiogroup" aria-label="Escolha um emblema"></div>
+          </div>
+
+          <div class="form-row">
+            <span class="form-label">Função no Esquadrão</span>
+            <div id="role-picker" class="role-picker" role="radiogroup" aria-label="Escolha sua função"></div>
+          </div>
+
+          <div class="divider"><span>ESCOLHA COMO ENTRAR</span></div>
+
+          <div class="entry-tabs" role="tablist">
+            <button type="button" class="entry-tab is-active" data-entry-tab="create" role="tab" aria-selected="true">Criar Nova Sala</button>
+            <button type="button" class="entry-tab" data-entry-tab="join" role="tab" aria-selected="false">Entrar com Código</button>
+          </div>
+
+          <!-- Create Room Fields -->
+          <div id="tab-create" class="entry-tab-panel is-active">
+            <div class="form-row">
+              <label for="room-name" class="form-label">Nome da Sala</label>
+              <input id="room-name" type="text" class="input" placeholder="Ex: Ranqueada Noturna BR" maxlength="32" value="Esquadrão Alpha" />
+            </div>
+
+            <div class="form-split">
+              <div class="form-row">
+                <label for="room-mode" class="form-label">Modo de Jogo</label>
+                <select id="room-mode" class="input">
+                  <option value="Arena 5v5">Arena 5v5</option>
+                  <option value="Battle Royale">Battle Royale</option>
+                  <option value="Co-op Raid">Co-op Raid</option>
+                  <option value="Partida Rápida">Partida Rápida</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <label for="room-max" class="form-label">Vagas</label>
+                <select id="room-max" class="input">
+                  <option value="4">4 jogadores</option>
+                  <option value="6" selected>6 jogadores</option>
+                  <option value="8">8 jogadores</option>
+                  <option value="10">10 jogadores</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--full" data-action="create">
+              <span>Criar Sala e Entrar</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <!-- Join Room Fields -->
+          <div id="tab-join" class="entry-tab-panel">
+            <div class="form-row">
+              <label for="join-code" class="form-label">Código da Sala</label>
+              <input
+                id="join-code"
+                type="text"
+                class="input input--mono"
+                placeholder="Ex: AET-402"
+                maxlength="12"
+                autocomplete="off"
+              />
+            </div>
+
+            <button type="submit" class="btn btn--emerald btn--full" data-action="join">
+              <span>Conectar à Sala</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right: Live Public Rooms Browser -->
+      <aside class="panel panel--rooms">
+        <div class="panel__header panel__header--inline">
+          <div>
+            <span class="panel__tag">SERVIDORES AO VIVO</span>
+            <h2>Salas Abertas</h2>
+          </div>
+          <span id="rooms-count-badge" class="badge badge--cyan">0 salas</span>
+        </div>
+
+        <p class="panel__subtitle">Clique em uma sala abaixo para preencher o código e entrar instantaneamente.</p>
+
+        <div id="rooms-list" class="rooms-list">
+          <div class="empty-state">
+            <span class="empty-state__icon">📡</span>
+            <p>Nenhuma sala ativa no momento. Crie a primeira ao lado!</p>
+          </div>
+        </div>
+
+        <div id="demo-banner" class="demo-banner hidden">
+          <div class="demo-banner__title">Modo Demo Local ativo</div>
+          <p>
+            O Firebase ainda não foi configurado. Você pode testar em tempo real abrindo <strong>outra aba</strong> deste navegador, ou adicionar bots de teste dentro da sala.
+          </p>
+          <button id="btn-banner-config" class="btn btn--ghost btn--sm" type="button">Conectar Firebase Realtime DB</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- ================= ACTIVE GAME LOBBY VIEW ================= -->
+  <section id="lobby-view" class="lobby-view hidden" aria-label="Sala de Espera">
+    <!-- Top Bar -->
+    <header class="lobby-topbar">
+      <div class="lobby-topbar__left">
+        <div class="brand brand--compact">
+          <div class="brand__emblem" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M16 2L28 9V23L16 30L4 23V9L16 2Z" stroke="currentColor" stroke-width="2" />
+              <circle cx="16" cy="15.5" r="3" fill="currentColor" />
+            </svg>
+          </div>
+          <div>
+            <div class="lobby-room-title-row">
+              <h1 id="lobby-room-name" class="lobby-room-name">Sala</h1>
+              <span id="lobby-mode-badge" class="badge badge--cyan">Arena 5v5</span>
+            </div>
+            <div class="lobby-meta-row">
+              <button id="btn-copy-code" class="code-chip" type="button" title="Copiar código da sala">
+                <span>CÓDIGO:</span>
+                <strong id="lobby-room-code">---</strong>
+                <span class="code-chip__icon">⧉</span>
+              </button>
+              <button id="btn-copy-invite" class="btn btn--ghost btn--xs" type="button">Copiar Link de Convite</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lobby-topbar__right">
+        <div id="match-status-pill" class="status-pill status-pill--waiting">
+          <span class="status-pill__dot"></span>
+          <span id="match-status-text">Aguardando Jogadores</span>
+        </div>
+
+        <button id="btn-sound-toggle" class="icon-btn" type="button" title="Alternar sons do lobby" aria-pressed="true">
+          🔊
+        </button>
+
+        <button id="btn-open-config-lobby" class="conn-pill conn-pill--compact" type="button" title="Status da conexão">
+          <span class="conn-pill__dot"></span>
+          <span class="conn-pill__label">RTDB</span>
+        </button>
+
+        <button id="btn-leave-room" class="btn btn--danger btn--sm" type="button">Sair da Sala</button>
+      </div>
+    </header>
+
+    <!-- Mobile Switcher -->
+    <nav class="mobile-switcher" aria-label="Alternar visualização">
+      <button type="button" class="mobile-switcher__btn is-active" data-mobile-pane="chat">
+        💬 Chat <span id="mobile-unread-dot" class="unread-dot hidden"></span>
+      </button>
+      <button type="button" class="mobile-switcher__btn" data-mobile-pane="roster">
+        👥 Esquadrão (<span id="mobile-player-count">0</span>)
+      </button>
+    </nav>
+
+    <!-- Main 2-column Workspace -->
+    <div class="lobby-workspace">
+      <!-- Left Column: Squad Roster & Ready Controls -->
+      <aside id="pane-roster" class="panel lobby-roster" aria-label="Jogadores na sala">
+        <div class="panel__header panel__header--inline">
+          <div>
+            <span class="panel__tag">ESQUADRÃO</span>
+            <h2 id="roster-count-title">0 / 6 Jogadores</h2>
+          </div>
+          <span id="ready-summary-badge" class="badge badge--amber">0 prontos</span>
+        </div>
+
+        <div class="ready-progress" aria-label="Progresso de jogadores prontos">
+          <div id="ready-progress-fill" class="ready-progress__fill" style="width: 0%"></div>
+        </div>
+
+        <div id="players-list" class="players-list"></div>
+
+        <!-- Demo helper for testing solo -->
+        <div id="demo-bot-controls" class="demo-bot-controls hidden">
+          <span class="demo-bot-controls__label">Teste Solo (Modo Demo):</span>
+          <div class="demo-bot-controls__actions">
+            <button id="btn-add-bot" class="btn btn--ghost btn--xs" type="button">+ Bot</button>
+            <button id="btn-bots-ready" class="btn btn--ghost btn--xs" type="button">Bots Prontos</button>
+          </div>
+        </div>
+
+        <!-- Role quick change + Ready / Start controls -->
+        <div class="roster-footer">
+          <div class="role-inline">
+            <label for="lobby-role-select" class="role-inline__label">Sua função:</label>
+            <select id="lobby-role-select" class="input input--sm"></select>
+          </div>
+
+          <button id="btn-toggle-ready" class="btn btn--ready btn--full" type="button">
+            <span id="btn-ready-icon">✓</span>
+            <span id="btn-ready-text">ESTOU PRONTO</span>
+          </button>
+
+          <button id="btn-start-match" class="btn btn--primary btn--full hidden" type="button">
+            <span>INICIAR PARTIDA</span>
+            <span aria-hidden="true">▶</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Column: Real-Time Chat -->
+      <section id="pane-chat" class="panel lobby-chat is-mobile-active" aria-label="Chat do Lobby">
+        <div class="chat-header">
+          <div>
+            <span class="panel__tag">COMUNICAÇÃO TÁTICA</span>
+            <h2>Chat da Sala</h2>
+          </div>
+          <div id="typing-indicator" class="typing-indicator" aria-live="polite"></div>
+        </div>
+
+        <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
+
+        <button id="btn-scroll-bottom" class="scroll-bottom-btn hidden" type="button">
+          ↓ Novas mensagens
+        </button>
+
+        <!-- Quick Callouts -->
+        <div class="quick-callouts" aria-label="Mensagens rápidas">
+          <button type="button" class="callout-chip" data-callout="Bora começar? 🎮">Bora começar?</button>
+          <button type="button" class="callout-chip" data-callout="Falta 1 minuto, já volto! ⏱️">1 min</button>
+          <button type="button" class="callout-chip" data-callout="Quem vai de Suporte? 🛡️">Suporte?</button>
+          <button type="button" class="callout-chip" data-callout="Estou pronto! ✅">Pronto!</button>
+          <button type="button" class="callout-chip" data-callout="GG! Boa partida! 🔥">GG!</button>
+        </div>
+
+        <!-- Reply Preview -->
+        <div id="reply-preview" class="reply-preview hidden">
+          <div class="reply-preview__content">
+            <span class="reply-preview__label">Respondendo a <strong id="reply-preview-author"></strong>:</span>
+            <span id="reply-preview-text" class="reply-preview__text"></span>
+          </div>
+          <button id="btn-cancel-reply" class="reply-preview__close" type="button" aria-label="Cancelar resposta">✕</button>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <form id="chat-form" class="chat-input-bar">
+          <div class="emoji-wrapper">
+            <button id="btn-emoji-toggle" class="icon-btn" type="button" title="Inserir emoji" aria-label="Inserir emoji">😊</button>
+            <div id="emoji-popover" class="emoji-popover hidden" role="menu"></div>
+          </div>
+
+          <input
+            id="chat-input"
+            type="text"
+            class="input chat-input-bar__field"
+            placeholder="Envie uma mensagem para o esquadrão..."
+            maxlength="400"
+            autocomplete="off"
+          />
+
+          <button id="btn-send-msg" class="btn btn--primary" type="submit">
+            <span>Enviar</span>
+          </button>
+        </form>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= MATCH COUNTDOWN / STARTED OVERLAY ================= -->
+  <div id="match-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="match-overlay-title">
+    <div class="match-modal">
+      <span class="panel__tag">MATCHMAKING SINCRONIZADO</span>
+      <h2 id="match-overlay-title">PREPARANDO PARTIDA</h2>
+      <div id="match-countdown-number" class="match-countdown">5</div>
+      <p id="match-overlay-desc">Todos os jogadores conectados. Entrando no servidor da arena...</p>
+      <div id="match-overlay-actions" class="match-overlay-actions">
+        <button id="btn-cancel-match" class="btn btn--danger btn--sm hidden" type="button">Cancelar Contagem</button>
+        <button id="btn-return-lobby" class="btn btn--emerald hidden" type="button">Voltar para a Sala (Nova Rodada)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FIREBASE CONFIG MODAL ================= -->
+  <div id="config-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="config-modal-title">
+    <div class="config-modal">
+      <div class="config-modal__header">
+        <div>
+          <span class="panel__tag">INTEGRAÇÃO FIREBASE</span>
+          <h2 id="config-modal-title">Configurar Realtime Database</h2>
+        </div>
+        <button id="btn-close-config" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <p class="config-modal__desc">
+        Em produção (Netlify) ou localmente com <code>.env</code>, as variáveis são carregadas automaticamente. Para testar rápido no navegador, você também pode colar o objeto <code>firebaseConfig</code> ou preencher os campos abaixo:
+      </p>
+
+      <div class="form-row">
+        <label for="cfg-paste-snippet" class="form-label">Colar objeto firebaseConfig (opcional — preenche os campos automaticamente)</label>
+        <textarea
+          id="cfg-paste-snippet"
+          class="input input--mono config-textarea"
+          rows="4"
+          placeholder='{"apiKey": "...", "authDomain": "...", "databaseURL": "https://seu-projeto-default-rtdb.firebaseio.com", "projectId": "..."}'
+        ></textarea>
+      </div>
+
+      <form id="firebase-config-form" class="config-form">
+        <div class="form-split">
+          <div class="form-row">
+            <label for="cfg-apiKey" class="form-label">apiKey</label>
+            <input id="cfg-apiKey" type="text" class="input input--mono" placeholder="AIza..." />
+          </div>
+          <div class="form-row">
+            <label for="cfg-projectId" class="form-label">projectId</label>
+            <input id="cfg-projectId" type="text" class="input input--mono" placeholder="meu-projeto" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label for="cfg-databaseURL" class="form-label">databaseURL (obrigatório para Realtime Database)</label>
+          <input id="cfg-databaseURL" type="url" class="input input--mono" placeholder="https://meu-projeto-default-rtdb.firebaseio.com" />
+        </div>
+
+        <div class="form-split">
+          <div class="form-row">
+            <label for="cfg-authDomain" class="form-label">authDomain</label>
+            <input id="cfg-authDomain" type="text" class="input input--mono" placeholder="meu-projeto.firebaseapp.com" />
+          </div>
+          <div class="form-row">
+            <label for="cfg-appId" class="form-label">appId</label>
+            <input id="cfg-appId" type="text" class="input input--mono" placeholder="1:123456:web:abc" />
+          </div>
+        </div>
+
+        <div class="config-modal__actions">
+          <button id="btn-clear-config" class="btn btn--ghost btn--sm" type="button">Usar Modo Demo Local</button>
+          <button class="btn btn--primary" type="submit">Salvar e Reconectar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/env.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -912,6 +912,44 @@ function parseSnippetToFields(raw) {
   }
 }
 
+async function copyText(text, successMsg) {
+  let copied = false;
+
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+  }
+
+  if (!copied) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    } finally {
+      textarea.remove();
+    }
+  }
+
+  if (copied) {
+    showToast(successMsg, 'success');
+  } else {
+    window.prompt('Não foi possível copiar automaticamente. Copie com Ctrl+C:', text);
+  }
+}
+
 /* ================= EVENT BINDINGS ================= */
 
 function bindEvents() {
@@ -972,16 +1010,16 @@ function bindEvents() {
   // Lobby topbar actions
   el['btn-leave-room'].addEventListener('click', () => exitLobbyToEntry(true));
 
-  el['btn-copy-code'].addEventListener('click', async () => {
+  el['btn-copy-code'].addEventListener('click', () => {
     if (!state.roomId) return;
-    await navigator.clipboard.writeText(state.roomId);
-    showToast(`Código ${state.roomId} copiado!`, 'success');
+    copyText(state.roomId, `Código ${state.roomId} copiado!`);
   });
 
-  el['btn-copy-invite'].addEventListener('click', async () => {
+  el['btn-copy-invite'].addEventListener('click', () => {
     if (!state.roomId) return;
-    await navigator.clipboard.writeText(window.location.href);
-    showToast('Link de convite copiado!', 'success');
+    const inviteUrl = new URL(window.location.href);
+    inviteUrl.searchParams.set('room', state.roomId);
+    copyText(inviteUrl.toString(), 'Link de convite copiado!');
   });
 
   el['btn-sound-toggle'].addEventListener('click', () => {
